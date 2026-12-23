@@ -28,15 +28,12 @@
             <button data-view="overview" class="active">
                 <span class="nav-icon">▦</span> Overview
             </button>
-
             <button data-view="clips">
                 <span class="nav-icon">▷</span> Clips
             </button>
-
             <button data-view="commands">
                 <span class="nav-icon">&gt;_</span> Commands
             </button>
-
             <button data-view="settings">
                 <span class="nav-icon">⚙</span> Settings
             </button>
@@ -49,7 +46,6 @@
     </aside>
 
     <main>
-
         <div id="overview" class="view">
 
             <h2>Dashboard</h2>
@@ -60,7 +56,7 @@
 
                     <span class="status">
                         <span class="status-dot"></span>
-                        Disconnected
+                        <span id="connection-status">Disconnected</span>
                     </span>
                 </div>
 
@@ -88,7 +84,7 @@
 
                 <section class="stat-card">
                     <span>Cooldown</span>
-                    <strong>30s</strong>
+                    <strong id="cooldown-value">30s</strong>
                 </section>
 
             </div>
@@ -120,7 +116,7 @@
 
             <section>
                 <h3>Recent Clips</h3>
-                <p>Clip history is not connected yet.</p>
+                <p>Clip library integration pending.</p>
             </section>
         </div>
 
@@ -128,11 +124,19 @@
             <h2>Commands</h2>
 
             <section>
-                <h3>!clip</h3>
+                <h3 id="command-name">!clip</h3>
+
                 <p>Creates a clip of the current livestream.</p>
-                <p>Default permission: Everyone</p>
-                <p>Default global cooldown: 30 seconds</p>
-                <p>Default user cooldown: 90 seconds</p>
+
+                <p>
+                    Permission:
+                    <span id="command-role">Everyone</span>
+                </p>
+
+                <p>
+                    Global cooldown:
+                    <span id="command-cooldown">30s</span>
+                </p>
             </section>
         </div>
 
@@ -141,7 +145,18 @@
 
             <section>
                 <h3>Configuration</h3>
-                <p>Backend configuration is not connected yet.</p>
+
+                <p>
+                    Backend:
+                    <span id="backend-status">Disconnected</span>
+                </p>
+
+                <p>
+                    Local configuration:
+                    <span id="config-status">Unknown</span>
+                </p>
+
+                <p>Configuration editing is not available yet.</p>
             </section>
         </div>
 
