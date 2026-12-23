@@ -102,6 +102,47 @@ async function request(path, method = "GET") {
     return data;
 }
 
+function updateAuth(auth, configured) {
+    const panel = document.querySelector("#auth-panel");
+    const message = document.querySelector("#auth-message");
+    const code = document.querySelector("#auth-code");
+    const link = document.querySelector("#auth-link");
+
+    const pending = ["requesting", "pending"].includes(auth.phase);
+    connectButton.disabled = pending ||
+        ["starting", "running", "stopping"].includes(botState);
+
+    connectButton.textContent = pending
+        ? "Awaiting Twitch..."
+        : configured ? "Reconnect Twitch" : "Connect with Twitch";
+
+    panel.hidden = auth.phase === "idle";
+    code.textContent = "";
+    link.hidden = true;
+    link.removeAttribute("href");
+
+    if (auth.phase === "local-only") {
+        message.textContent = "Twitch authorization is available on your local PC.";
+    } else if (auth.phase === "requesting") {
+        message.textContent = "Requesting device code...";
+    } else if (auth.phase === "pending") {
+        message.textContent = "Open Twitch and approve FR4GMENT:";
+        code.textContent = auth.userCode;
+        link.href = auth.verificationUrl;
+        link.hidden = false;
+    } else if (auth.phase === "authorized") {
+        message.textContent = "Authorized as " + auth.login;
+        document.querySelector("#connection-status").textContent =
+            "Authorized";
+    } else if (auth.phase === "error") {
+        message.textContent = auth.message;
+    } else {
+        message.textContent = "";
+    }
+
+    if (pending) startButton.disabled = true;
+}
+
 async function refreshDashboard() {
     if (refreshing) return;
 
@@ -157,6 +198,7 @@ async function refreshDashboard() {
                     : "offline";
 
         updateBotState(status.botState);
+        updateAuth(status.auth, status.configured);
 
         if (
             logs.length &&
@@ -216,11 +258,17 @@ startButton.addEventListener("click", async () => {
     }
 });
 
-connectButton.addEventListener("click", () => {
-    addLog(
-        "Use the local CLI setup until OAuth integration is available.",
-        "warning"
-    );
+connectButton.addEventListener("click", async () => {
+    connectButton.disabled = true;
+
+    try {
+        await request("/api/auth/start", "POST");
+    } catch (error) {
+        addLog(error.message, "warning");
+    } finally {
+        connectButton.disabled = false;
+        await refreshDashboard();
+    }
 });
 
 clearLogButton.addEventListener("click", () => {

@@ -28,11 +28,15 @@ export class Twitch {
     this.token = { ...token, client_id: this.clientId };
     await saveJson(tokenPath, this.token);
   }
-  async authorize() {
+  async authorize({ onDevice } = {}) {
     const params = { client_id: this.clientId, scopes: scopes.join(' ') };
     const device = await oauth('device', params);
-    console.log('\nOpen Twitch in your browser: ' + device.verification_uri);
-    console.log('Enter code: ' + device.user_code + '\nWaiting for approval...');
+    if (onDevice) {
+      onDevice({ verification_uri: device.verification_uri, user_code: device.user_code, expires_in: device.expires_in });
+    } else {
+      console.log('\nOpen Twitch in your browser: ' + device.verification_uri);
+      console.log('Enter code: ' + device.user_code + '\nWaiting for approval...');
+    }
     const deadline = Date.now() + device.expires_in * 1000;
     let interval = Math.max(5, device.interval || 5);
     while (Date.now() < deadline) {

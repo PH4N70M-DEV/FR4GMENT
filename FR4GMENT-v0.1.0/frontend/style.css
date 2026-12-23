@@ -406,3 +406,30 @@ p {
         height: 40px;
     }
 }
+
+/* TWITCH AUTHORIZATION */
+
+#auth-panel {
+    margin-top: 16px;
+    padding: 14px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+#auth-code {
+    color: var(--primary);
+    font-family: "Orbitron", sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+}
+
+.auth-link {
+    display: inline-block;
+    padding: 10px 16px;
+    background: #9146ff;
+    border-radius: 6px;
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+}

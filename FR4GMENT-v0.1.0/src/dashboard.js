@@ -13,6 +13,8 @@ import {
     readJson
 } from "./config.js";
 
+import { createDashboardAuth } from "./dashboard-auth.js";
+
 const PORT = 8000;
 
 let botProcess = null;
@@ -20,6 +22,10 @@ let botState = "offline";
 let logId = 0;
 
 const logs = [];
+const auth = createDashboardAuth({
+    addLog,
+    botBusy: () => Boolean(botProcess) || ["starting", "running", "stopping"].includes(botState)
+});
 
 const staticFiles = {
     "/": ["index.html", "text/html"],
@@ -82,6 +88,7 @@ async function getStatus() {
             && hasLocalLogin,
 
         botState,
+        auth: auth.status(),
         command: config.command,
         cooldown: config.globalCooldownSeconds,
         role: config.role,
@@ -92,6 +99,9 @@ async function getStatus() {
 /* BOT PROCESS MANAGEMENT */
 
 async function startBot() {
+    if (auth.busy()) {
+        return { success: false, message: "Finish Twitch authorization first." };
+    }
     if (botProcess || botState === "starting") {
         return {
             success: false,
@@ -307,6 +317,11 @@ const server = createServer(async (req, res) => {
                 return sendJson(res, {
                     message: "Request rejected."
                 }, 403);
+            }
+
+            if (path === "/api/auth/start") {
+                const result = await auth.start();
+                return sendJson(res, result, result.success ? 200 : 409);
             }
 
             if (path === "/api/bot/start") {
