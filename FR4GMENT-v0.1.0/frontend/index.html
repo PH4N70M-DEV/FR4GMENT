@@ -1,0 +1,190 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FR4GMENT</title>
+
+    <link rel="icon" type="image/png" href="assets/logo.png">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="branding">
+            <img class="brand-logo"
+                 src="assets/logo.png"
+                 alt="FR4GMENT logo">
+
+            <div class="brand-text">
+                <h1>FR4<span>GMENT</span></h1>
+                <small>by PH4N70M</small>
+            </div>
+        </div>
+
+        <div class="status" id="header-status"
+             data-state="offline">
+            <span class="status-dot"></span>
+            <span id="header-state">OFFLINE</span>
+        </div>
+    </header>
+
+    <aside>
+        <nav>
+            <button data-view="overview" class="active">
+                <span class="nav-icon">▦</span> Overview
+            </button>
+            <button data-view="clips">
+                <span class="nav-icon">▷</span> Clips
+            </button>
+            <button data-view="commands">
+                <span class="nav-icon">&gt;_</span> Commands
+            </button>
+            <button data-view="settings">
+                <span class="nav-icon">⚙</span> Settings
+            </button>
+        </nav>
+
+        <footer>
+            FR4GMENT<br>
+            UI Prototype
+        </footer>
+    </aside>
+
+    <main>
+        <div id="overview" class="view">
+
+            <h2>Dashboard</h2>
+
+            <section id="connection">
+                <div class="section-header">
+
+                    <h3>Twitch Connection</h3>
+
+                    <span class="status"
+                          id="twitch-status"
+                          data-state="offline">
+
+                        <span class="status-dot"></span>
+
+                        <span id="connection-status">
+                            Disconnected
+                        </span>
+                    </span>
+                </div>
+
+                <button id="connect-twitch" class="twitch-button">
+                    Connect with Twitch
+                </button>
+
+                <div id="auth-panel" hidden>
+                    <p id="auth-message" aria-live="polite"></p>
+                    <p id="auth-code"></p>
+                    <a id="auth-link" class="auth-link" target="_blank" rel="noopener noreferrer" hidden>Open Twitch</a>
+                </div>
+            </section>
+
+            <div class="stats-grid">
+
+                <section class="stat-card">
+                    <span>Clips Created</span>
+                    <strong id="clip-count">0</strong>
+                </section>
+
+                <section class="stat-card">
+                    <span>Active Command</span>
+                    <strong id="active-command">!clip</strong>
+                </section>
+
+                <section class="stat-card">
+                    <span>Bot Status</span>
+                    <strong id="bot-state"
+                            data-state="offline">
+                        Offline
+                    </strong>
+                </section>
+
+                <section class="stat-card">
+                    <span>Cooldown</span>
+                    <strong id="cooldown-value">30s</strong>
+                </section>
+
+            </div>
+
+            <section id="activity">
+                <div class="section-header">
+                    <h3>Activity Log</h3>
+                    <button id="clear-log">Clear</button>
+                </div>
+
+                <div id="activity-log" role="log">
+                    <p class="log-system">
+                        [SYSTEM] Frontend initialized.
+                    </p>
+                </div>
+            </section>
+
+            <button id="start-bot" class="primary-button">
+                Start FR4GMENT
+            </button>
+        </div>
+
+        <div id="clips" class="view" hidden>
+            <h2>Clip Library</h2>
+
+            <section>
+                <h3>Recent Clips</h3>
+                <p>Clip library integration pending.</p>
+            </section>
+        </div>
+
+        <div id="commands" class="view" hidden>
+            <h2>Commands</h2>
+
+            <section>
+                <h3 id="command-name">!clip</h3>
+
+                <p>Creates a clip of the current livestream.</p>
+
+                <p>
+                    Permission:
+                    <span id="command-role">Everyone</span>
+                </p>
+
+                <p>
+                    Global cooldown:
+                    <span id="command-cooldown">30s</span>
+                </p>
+            </section>
+        </div>
+
+        <div id="settings" class="view" hidden>
+
+            <h2>Settings</h2>
+
+            <section>
+                <h3>Configuration</h3>
+
+                <p>
+                    Backend:
+                    <span id="backend-status">Disconnected</span>
+                </p>
+
+                <p>
+                    Local configuration:
+                    <span id="config-status">Unknown</span>
+                </p>
+            </section>
+        </div>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
