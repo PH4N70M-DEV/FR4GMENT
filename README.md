@@ -127,6 +127,22 @@ Include the FR4GMENT version, a description of the problem and relevant activity
 
 Never include OAuth tokens or other private credentials in bug reports.
 
+## Attribution & Creator Support
+
+FR4GMENT is free and open-source software.
+
+If you use FR4GMENT on your stream, consider
+crediting the project in your Twitch panels,
+stream description or chat commands.
+
+Suggested attribution:
+
+FR4GMENT — Developed by PH4N70M
+https://github.com/PH4N70M-DEV/FR4GMENT
+
+Attribution on stream is appreciated but
+not required.
+
 ## License
 
 FR4GMENT is released under the MIT License.
