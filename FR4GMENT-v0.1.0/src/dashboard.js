@@ -22,9 +22,12 @@ let botState = "offline";
 let logId = 0;
 
 const logs = [];
+
 const auth = createDashboardAuth({
     addLog,
-    botBusy: () => Boolean(botProcess) || ["starting", "running", "stopping"].includes(botState)
+    botBusy: () =>
+        Boolean(botProcess) ||
+        ["starting", "running", "stopping"].includes(botState)
 });
 
 const staticFiles = {
@@ -100,8 +103,12 @@ async function getStatus() {
 
 async function startBot() {
     if (auth.busy()) {
-        return { success: false, message: "Finish Twitch authorization first." };
+        return {
+            success: false,
+            message: "Finish Twitch authorization first."
+        };
     }
+
     if (botProcess || botState === "starting") {
         return {
             success: false,
@@ -176,6 +183,7 @@ async function startBot() {
             const stopped = botState === "stopping";
 
             botProcess = null;
+
             botState = stopped || code === 0
                 ? "offline"
                 : "error";
@@ -254,6 +262,7 @@ function allowedHost(host) {
     if (localHosts.includes(host)) return true;
 
     const name = process.env.CODESPACE_NAME;
+
     const domain =
         process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
         || "app.github.dev";
@@ -280,6 +289,8 @@ const server = createServer(async (req, res) => {
             req.url,
             "http://localhost"
         ).pathname;
+
+        /* GET REQUESTS */
 
         if (req.method === "GET") {
             if (path === "/api/status") {
@@ -309,6 +320,8 @@ const server = createServer(async (req, res) => {
             }
         }
 
+        /* POST REQUESTS */
+
         if (req.method === "POST") {
             if (
                 req.headers["x-fr4gment-request"] !== "1" ||
@@ -321,7 +334,12 @@ const server = createServer(async (req, res) => {
 
             if (path === "/api/auth/start") {
                 const result = await auth.start();
-                return sendJson(res, result, result.success ? 200 : 409);
+
+                return sendJson(
+                    res,
+                    result,
+                    result.success ? 200 : 409
+                );
             }
 
             if (path === "/api/bot/start") {
@@ -345,7 +363,9 @@ const server = createServer(async (req, res) => {
             }
         }
 
-        sendJson(res, { message: "Not found." }, 404);
+        sendJson(res, {
+            message: "Not found."
+        }, 404);
 
     } catch (error) {
         console.error("[DASHBOARD]", error.message);
@@ -356,12 +376,49 @@ const server = createServer(async (req, res) => {
     }
 });
 
+/* SERVER ERROR HANDLING */
+
+server.on("error", error => {
+    if (error.code === "EADDRINUSE") {
+        console.error("[FR4GMENT] Port is already in use.");
+        console.error("Close the existing dashboard first.");
+    } else {
+        console.error("[FR4GMENT]", error.message);
+    }
+
+    process.exitCode = 1;
+});
+
+/* SERVER STARTUP */
+
 server.listen(PORT, "127.0.0.1", () => {
+    const url = `http://localhost:${PORT}`;
+
     console.log("FR4GMENT // Dashboard online");
-    console.log(`http://localhost:${PORT}`);
+    console.log(url);
 
     addLog("Dashboard server initialized.", "system");
+
+    /* AUTOMATIC BROWSER START */
+
+    if (
+        process.argv.includes("--open") &&
+        process.platform === "win32"
+    ) {
+        const browser = spawn("explorer.exe", [url], {
+            detached: true,
+            stdio: "ignore"
+        });
+
+        browser.on("error", () => {
+            console.log("Open the dashboard manually: " + url);
+        });
+
+        browser.unref();
+    }
 });
+
+/* GRACEFUL SHUTDOWN */
 
 function shutdown() {
     if (botProcess) stopBot();
