@@ -143,6 +143,19 @@ https://github.com/PH4N70M-DEV/FR4GMENT
 Attribution on stream is appreciated but
 not required.
 
+### Official Creator Panel
+
+Show your support by adding the official FR4GMENT
+panel to your Twitch channel.
+
+[![Powered by FR4GMENT](FR4GMENT-v0.1.0/frontend/assets/powered-by-fr4gment.png)](https://github.com/PH4N70M-DEV/FR4GMENT)
+
+[Download the official Twitch panel](https://raw.githubusercontent.com/PH4N70M-DEV/FR4GMENT/main/FR4GMENT-v0.1.0/frontend/assets/powered-by-fr4gment.png)
+
+- Format: PNG
+- Dimensions: 320 × 100 px
+- Free to use on your channel.
+
 ## License
 
 FR4GMENT is released under the MIT License.
