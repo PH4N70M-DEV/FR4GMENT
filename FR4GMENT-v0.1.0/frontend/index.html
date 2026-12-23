@@ -4,8 +4,12 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>FR4GMENT</title>
+
+    <link rel="icon" type="image/png" href="assets/logo.png">
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -13,13 +17,20 @@
 
     <header>
         <div class="branding">
-            <h1>FR4<span>GMENT</span></h1>
-            <small>by PH4N70M</small>
+            <img class="brand-logo"
+                 src="assets/logo.png"
+                 alt="FR4GMENT logo">
+
+            <div class="brand-text">
+                <h1>FR4<span>GMENT</span></h1>
+                <small>by PH4N70M</small>
+            </div>
         </div>
 
-        <div class="status">
+        <div class="status" id="header-status"
+             data-state="offline">
             <span class="status-dot"></span>
-            OFFLINE
+            <span id="header-state">OFFLINE</span>
         </div>
     </header>
 
@@ -52,11 +63,18 @@
 
             <section id="connection">
                 <div class="section-header">
+
                     <h3>Twitch Connection</h3>
 
-                    <span class="status">
+                    <span class="status"
+                          id="twitch-status"
+                          data-state="offline">
+
                         <span class="status-dot"></span>
-                        <span id="connection-status">Disconnected</span>
+
+                        <span id="connection-status">
+                            Disconnected
+                        </span>
                     </span>
                 </div>
 
@@ -79,7 +97,10 @@
 
                 <section class="stat-card">
                     <span>Bot Status</span>
-                    <strong class="offline-text">Offline</strong>
+                    <strong id="bot-state"
+                            data-state="offline">
+                        Offline
+                    </strong>
                 </section>
 
                 <section class="stat-card">
@@ -99,16 +120,12 @@
                     <p class="log-system">
                         [SYSTEM] Frontend initialized.
                     </p>
-                    <p class="log-system">
-                        [SYSTEM] Waiting for backend connection...
-                    </p>
                 </div>
             </section>
 
             <button id="start-bot" class="primary-button">
                 Start FR4GMENT
             </button>
-
         </div>
 
         <div id="clips" class="view" hidden>
@@ -141,6 +158,7 @@
         </div>
 
         <div id="settings" class="view" hidden>
+
             <h2>Settings</h2>
 
             <section>
@@ -155,8 +173,6 @@
                     Local configuration:
                     <span id="config-status">Unknown</span>
                 </p>
-
-                <p>Configuration editing is not available yet.</p>
             </section>
         </div>
 

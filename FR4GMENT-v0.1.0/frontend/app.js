@@ -7,6 +7,14 @@ const startButton = document.querySelector("#start-bot");
 const clearLogButton = document.querySelector("#clear-log");
 const activityLog = document.querySelector("#activity-log");
 
+let botState = "offline";
+let lastLogId = 0;
+let refreshing = false;
+let actionPending = false;
+let backendConnected = false;
+
+/* NAVIGATION */
+
 function switchView(viewId) {
     views.forEach(view => {
         view.hidden = view.id !== viewId;
@@ -28,28 +36,90 @@ navButtons.forEach(button => {
 
 /* ACTIVITY LOG */
 
-function addLog(message, type = "info") {
-    const timestamp = new Date().toLocaleTimeString("en-GB");
+function addLog(message, type = "info", timestamp = new Date()) {
+    const time = new Date(timestamp).toLocaleTimeString("en-GB");
     const entry = document.createElement("p");
 
     entry.className = `log-${type}`;
-    entry.textContent = `[${timestamp}] ${message}`;
+    entry.textContent = `[${time}] ${message}`;
 
     activityLog.appendChild(entry);
+
+    while (activityLog.children.length > 250) {
+        activityLog.firstElementChild.remove();
+    }
+
     activityLog.scrollTop = activityLog.scrollHeight;
 }
 
-/* BACKEND CONNECTION */
+/* BOT STATUS */
+
+function updateBotState(state) {
+    botState = state;
+
+    document.querySelector("#header-status").dataset.state =
+        state;
+
+    document.querySelector("#header-state").textContent =
+        state.toUpperCase();
+
+    const botLabel = document.querySelector("#bot-state");
+
+    botLabel.dataset.state = state;
+    botLabel.textContent =
+        state.charAt(0).toUpperCase() + state.slice(1);
+
+    const running = ["starting", "running"].includes(state);
+
+    startButton.textContent = running
+        ? "Stop FR4GMENT"
+        : state === "stopping"
+            ? "Stopping..."
+            : "Start FR4GMENT";
+
+    startButton.classList.toggle("stop-button", running);
+
+    startButton.disabled =
+        actionPending || state === "stopping";
+}
+
+/* BACKEND COMMUNICATION */
+
+async function request(path, method = "GET") {
+    const response = await fetch(path, {
+        method,
+        headers: {
+            "X-FR4GMENT-Request": "1"
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message || "Backend request failed.");
+    }
+
+    return data;
+}
 
 async function refreshDashboard() {
-    try {
-        const response = await fetch("/api/status");
+    if (refreshing) return;
 
-        if (!response.ok) {
-            throw new Error("Backend unavailable");
+    refreshing = true;
+
+    try {
+        const [status, logs] = await Promise.all([
+            request("/api/status"),
+            request("/api/logs")
+        ]);
+
+        if (!backendConnected) {
+            addLog("Dashboard backend connected.");
+            backendConnected = true;
         }
 
-        const status = await response.json();
+        document.querySelector("#backend-status").textContent =
+            "Connected";
 
         document.querySelector("#clip-count").textContent =
             status.clipCount;
@@ -69,36 +139,88 @@ async function refreshDashboard() {
         document.querySelector("#command-cooldown").textContent =
             `${status.cooldown}s`;
 
-        document.querySelector("#backend-status").textContent =
-            "Connected";
-
         document.querySelector("#config-status").textContent =
             status.configured ? "Available" : "Not configured";
 
         document.querySelector("#connection-status").textContent =
-            status.configured
-                ? "Configured - not validated"
-                : "Not configured";
+            status.botState === "running"
+                ? "Authorized - bot running"
+                : status.configured
+                    ? "Configured - not validated"
+                    : "Not configured";
 
-        addLog("Dashboard backend connected.", "info");
-        addLog("Configuration and statistics loaded.", "system");
+        document.querySelector("#twitch-status").dataset.state =
+            status.botState === "running"
+                ? "running"
+                : status.configured
+                    ? "starting"
+                    : "offline";
+
+        updateBotState(status.botState);
+
+        if (
+            logs.length &&
+            logs[logs.length - 1].id < lastLogId
+        ) {
+            lastLogId = 0;
+        }
+
+        logs.forEach(log => {
+            if (log.id > lastLogId) {
+                addLog(log.message, log.type, log.timestamp);
+                lastLogId = log.id;
+            }
+        });
 
     } catch (error) {
+        if (backendConnected) {
+            addLog(error.message, "warning");
+        }
+
+        backendConnected = false;
+
         document.querySelector("#backend-status").textContent =
             "Disconnected";
 
-        addLog(error.message, "warning");
+        updateBotState("unknown");
+        startButton.disabled = true;
+
+    } finally {
+        refreshing = false;
     }
 }
 
-/* CONTROLS */
+/* BOT CONTROLS */
 
-connectButton.addEventListener("click", () => {
-    addLog("Twitch OAuth integration pending.", "warning");
+startButton.addEventListener("click", async () => {
+    if (actionPending) return;
+
+    actionPending = true;
+    startButton.disabled = true;
+
+    try {
+        const endpoint =
+            ["starting", "running"].includes(botState)
+                ? "/api/bot/stop"
+                : "/api/bot/start";
+
+        await request(endpoint, "POST");
+
+    } catch (error) {
+        addLog(error.message, "warning");
+
+    } finally {
+        actionPending = false;
+        startButton.disabled = false;
+        await refreshDashboard();
+    }
 });
 
-startButton.addEventListener("click", () => {
-    addLog("Bot start integration pending.", "warning");
+connectButton.addEventListener("click", () => {
+    addLog(
+        "Use the local CLI setup until OAuth integration is available.",
+        "warning"
+    );
 });
 
 clearLogButton.addEventListener("click", () => {
@@ -110,3 +232,5 @@ clearLogButton.addEventListener("click", () => {
 
 switchView("overview");
 refreshDashboard();
+
+setInterval(refreshDashboard, 2000);

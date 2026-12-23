@@ -1,8 +1,13 @@
 
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, access } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { fileURLToPath } from "node:url";
+
 import {
     configPath,
+    tokenPath,
     historyPath,
     defaults,
     readJson
@@ -10,12 +15,36 @@ import {
 
 const PORT = 8000;
 
+let botProcess = null;
+let botState = "offline";
+let logId = 0;
+
+const logs = [];
+
 const staticFiles = {
     "/": ["index.html", "text/html"],
     "/index.html": ["index.html", "text/html"],
     "/style.css": ["style.css", "text/css"],
-    "/app.js": ["app.js", "text/javascript"]
+    "/app.js": ["app.js", "text/javascript"],
+    "/assets/logo.png": ["assets/logo.png", "image/png"]
 };
+
+/* LOG MANAGEMENT */
+
+function addLog(message, type = "info") {
+    logs.push({
+        id: ++logId,
+        timestamp: new Date().toISOString(),
+        message: String(message).slice(0, 1000),
+        type
+    });
+
+    if (logs.length > 200) {
+        logs.shift();
+    }
+}
+
+/* LOCAL CONFIGURATION */
 
 async function getClipCount() {
     try {
@@ -39,8 +68,20 @@ async function getStatus() {
     const savedConfig = await readJson(configPath);
     const config = { ...defaults, ...savedConfig };
 
+    let hasLocalLogin = false;
+
+    try {
+        await access(tokenPath);
+        hasLocalLogin = true;
+    } catch {
+        hasLocalLogin = false;
+    }
+
     return {
-        configured: Boolean(savedConfig?.clientId),
+        configured: Boolean(savedConfig?.clientId)
+            && hasLocalLogin,
+
+        botState,
         command: config.command,
         cooldown: config.globalCooldownSeconds,
         role: config.role,
@@ -48,53 +89,269 @@ async function getStatus() {
     };
 }
 
-const server = createServer(async (req, res) => {
-    res.setHeader("Cache-Control", "no-store");
+/* BOT PROCESS MANAGEMENT */
+
+async function startBot() {
+    if (botProcess || botState === "starting") {
+        return {
+            success: false,
+            message: "Bot is already running or starting."
+        };
+    }
+
+    botState = "starting";
 
     try {
-        if (req.method !== "GET") {
-            res.writeHead(405);
-            res.end("Method not allowed");
-            return;
+        const status = await getStatus();
+
+        if (!status.configured) {
+            botState = "offline";
+
+            const message = "Twitch account is not configured.";
+
+            addLog(message, "warning");
+
+            return { success: false, message };
         }
 
-        if (req.url === "/api/status") {
-            const status = await getStatus();
+        const scriptPath = fileURLToPath(
+            new URL("./index.js", import.meta.url)
+        );
 
-            res.writeHead(200, {
-                "Content-Type": "application/json"
-            });
+        const projectPath = fileURLToPath(
+            new URL("../", import.meta.url)
+        );
 
-            res.end(JSON.stringify(status));
-            return;
-        }
+        const child = spawn(
+            process.execPath,
+            [scriptPath, "run"],
+            {
+                cwd: projectPath,
+                stdio: ["ignore", "pipe", "pipe"],
+                windowsHide: true
+            }
+        );
 
-        if (Object.hasOwn(staticFiles, req.url)) {
-            const [file, type] = staticFiles[req.url];
+        botProcess = child;
 
-            const content = await readFile(
-                new URL(`../frontend/${file}`, import.meta.url)
+        addLog("Starting FR4GMENT...");
+
+        createInterface({
+            input: child.stdout
+        }).on("line", line => {
+            addLog(line);
+
+            if (
+                botState === "starting" &&
+                line.includes("[FR4GMENT] Chat connected.")
+            ) {
+                botState = "running";
+            }
+        });
+
+        createInterface({
+            input: child.stderr
+        }).on("line", line => {
+            addLog(line, "warning");
+        });
+
+        child.on("error", error => {
+            botState = "error";
+            addLog(error.message, "warning");
+        });
+
+        child.on("close", code => {
+            if (botProcess !== child) return;
+
+            const stopped = botState === "stopping";
+
+            botProcess = null;
+            botState = stopped || code === 0
+                ? "offline"
+                : "error";
+
+            addLog(
+                `Bot process closed (exit code: ${code}).`,
+                "system"
             );
+        });
 
-            res.writeHead(200, {
-                "Content-Type": `${type}; charset=utf-8`
-            });
+        return {
+            success: true,
+            message: "Bot startup initiated."
+        };
 
-            res.end(content);
-            return;
+    } catch (error) {
+        botState = "error";
+
+        addLog(error.message, "warning");
+
+        return {
+            success: false,
+            message: "Bot startup failed."
+        };
+    }
+}
+
+function stopBot() {
+    if (!botProcess) {
+        return {
+            success: false,
+            message: "No active bot process."
+        };
+    }
+
+    botState = "stopping";
+
+    const child = botProcess;
+
+    child.kill("SIGTERM");
+
+    const timeout = setTimeout(() => {
+        if (botProcess === child) {
+            child.kill("SIGKILL");
+        }
+    }, 5000);
+
+    timeout.unref();
+
+    addLog("Stopping FR4GMENT...");
+
+    return {
+        success: true,
+        message: "Bot shutdown initiated."
+    };
+}
+
+/* HTTP RESPONSES */
+
+function sendJson(res, data, status = 200) {
+    res.writeHead(status, {
+        "Content-Type": "application/json"
+    });
+
+    res.end(JSON.stringify(data));
+}
+
+function allowedHost(host) {
+    const localHosts = [
+        "localhost",
+        `localhost:${PORT}`,
+        "127.0.0.1",
+        `127.0.0.1:${PORT}`
+    ];
+
+    if (localHosts.includes(host)) return true;
+
+    const name = process.env.CODESPACE_NAME;
+    const domain =
+        process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN
+        || "app.github.dev";
+
+    return Boolean(
+        name && host === `${name}-${PORT}.${domain}`
+    );
+}
+
+/* SERVER */
+
+const server = createServer(async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+
+    try {
+        if (!allowedHost(req.headers.host)) {
+            return sendJson(res, {
+                message: "Invalid host."
+            }, 403);
         }
 
-        res.writeHead(404);
-        res.end("Not found");
+        const path = new URL(
+            req.url,
+            "http://localhost"
+        ).pathname;
+
+        if (req.method === "GET") {
+            if (path === "/api/status") {
+                return sendJson(res, await getStatus());
+            }
+
+            if (path === "/api/logs") {
+                return sendJson(res, logs);
+            }
+
+            if (Object.hasOwn(staticFiles, path)) {
+                const [file, type] = staticFiles[path];
+
+                const content = await readFile(
+                    new URL(
+                        `../frontend/${file}`,
+                        import.meta.url
+                    )
+                );
+
+                res.writeHead(200, {
+                    "Content-Type": type
+                });
+
+                res.end(content);
+                return;
+            }
+        }
+
+        if (req.method === "POST") {
+            if (
+                req.headers["x-fr4gment-request"] !== "1" ||
+                req.headers["sec-fetch-site"] === "cross-site"
+            ) {
+                return sendJson(res, {
+                    message: "Request rejected."
+                }, 403);
+            }
+
+            if (path === "/api/bot/start") {
+                const result = await startBot();
+
+                return sendJson(
+                    res,
+                    result,
+                    result.success ? 200 : 409
+                );
+            }
+
+            if (path === "/api/bot/stop") {
+                const result = stopBot();
+
+                return sendJson(
+                    res,
+                    result,
+                    result.success ? 200 : 409
+                );
+            }
+        }
+
+        sendJson(res, { message: "Not found." }, 404);
 
     } catch (error) {
         console.error("[DASHBOARD]", error.message);
-        res.writeHead(500);
-        res.end("Internal server error");
+
+        sendJson(res, {
+            message: "Internal server error."
+        }, 500);
     }
 });
 
 server.listen(PORT, "127.0.0.1", () => {
     console.log("FR4GMENT // Dashboard online");
     console.log(`http://localhost:${PORT}`);
+
+    addLog("Dashboard server initialized.", "system");
 });
+
+function shutdown() {
+    if (botProcess) stopBot();
+    server.close();
+}
+
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);
