@@ -1,0 +1,14 @@
+# FR4GMENT local data / credentials (additional protection)
+.env
+.env.*
+!.env.example
+config.json
+tokens.json
+tokens.json.tmp
+clips.jsonl
+*.log
+node_modules/
+coverage/
+dist/
+.DS_Store
+Thumbs.db

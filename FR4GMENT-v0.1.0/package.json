@@ -1,0 +1,21 @@
+{
+  "name": "fr4gment",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source Twitch clip automation by PH4N70M",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "start": "node src/index.js run",
+    "setup": "node src/index.js setup",
+    "logout": "node src/index.js logout",
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Pandabeat2/FR4GMENT.git"
+  }
+}

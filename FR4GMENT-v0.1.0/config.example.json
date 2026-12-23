@@ -1,0 +1,10 @@
+{
+  "clientId": "YOUR_PUBLIC_TWITCH_CLIENT_ID",
+  "channel": "",
+  "command": "!clip",
+  "role": "everyone",
+  "globalCooldownSeconds": 30,
+  "userCooldownSeconds": 90,
+  "hasDelay": false,
+  "language": "en"
+}
